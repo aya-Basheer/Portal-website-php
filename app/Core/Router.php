@@ -1,4 +1,4 @@
-<?php
+<?php  
 namespace App\Core;
 
 class Router {
@@ -9,15 +9,17 @@ class Router {
         $this->routes[] = [$method, $regex, $handler];
     }
 public function dispatch(string $method, string $uri): void {
-    // اجعل المسار يبدأ من index.php
     $path = parse_url($uri, PHP_URL_PATH);
 
-    // اجعل كل شيء بعد index.php
-    $scriptName = '/event-backend/public/index.php'; // عدلي حسب مجلد مشروعك
+    // إزالة المسار الثابت index.php
+    $scriptName = '/event-backend/public/index.php';
     if (str_starts_with($path, $scriptName)) {
         $path = substr($path, strlen($scriptName));
         if ($path === '') $path = '/';
     }
+
+    // توحيد المسار
+    $path = '/' . trim($path, '/');
 
     foreach ($this->routes as [$m, $regex, $handler]) {
         if ($m === $method && preg_match($regex, $path, $matches)) {
@@ -28,19 +30,15 @@ public function dispatch(string $method, string $uri): void {
     }
 
     http_response_code(404);
-    echo json_encode(["status"=>"error","message"=>"Not Found"]);
+    echo json_encode(["status" => "error", "message" => "Not Found"]);
 }
 
-
-
-
-
-    public function get($path, $callback) {
-        $this->routes['GET'][$path] = $callback;
-    
+    // بدل تخزين مختلف بـ GET => نفس add()
+    public function get(string $path, callable $callback): void {
+        $this->add('GET', $path, $callback);
     }
 
-
-
-    
+    public function post(string $path, callable $callback): void {
+        $this->add('POST', $path, $callback);
+    }
 }

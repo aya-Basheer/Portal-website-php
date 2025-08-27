@@ -6,7 +6,8 @@ use App\Controllers\SpeakerController;
 
 
 use App\Controllers\EventSpeakerController;
-
+use App\Controllers\AuthController;
+use App\Middleware\AuthMiddleware;
 /** @var Router $router */
 $router->add('GET', '/api/v1/health', fn()=> (new HealthController())->index());
 
@@ -31,3 +32,22 @@ $router->get('/api/v1/events/(\d+)/details', function($id) {
     $ctrl->details($id);
 });
 
+// Register
+$router->add('POST', '/api/v1/register', fn() => 
+    (new AuthController())->register(json_decode(file_get_contents('php://input'), true) ?? [])
+);
+
+// Login
+$router->add('POST', '/api/v1/login', fn() => 
+    (new AuthController())->login(json_decode(file_get_contents('php://input'), true) ?? [])
+);
+
+// Logout
+$router->add('POST', '/api/v1/logout', fn() => 
+    (new AuthController())->logout()
+);
+
+// Current User
+$router->add('GET', '/api/v1/me', fn() => 
+    (new AuthController())->me()
+);

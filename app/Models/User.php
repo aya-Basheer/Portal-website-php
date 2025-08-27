@@ -1,15 +1,47 @@
 <?php
 namespace App\Models;
 
-use App\Core\Model;
+use App\Core\Database;
+use PDO;
 
-class User extends Model
-{
-    protected static $table = 'users';
+class User {
+    private PDO $db;
 
-    public static function findByEmail($email) {
-        $stmt = self::db()->prepare("SELECT * FROM users WHERE email = :email LIMIT 1");
-        $stmt->execute(['email' => $email]);
-        return $stmt->fetch(\PDO::FETCH_ASSOC);
+    public function __construct() {
+        $this->db = Database::getInstance();
+    }
+
+    // إنشاء مستخدم جديد
+    public function create(string $name, string $email, string $password, string $role = 'user'): int {
+        $stmt = $this->db->prepare("INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)");
+        $stmt->execute([$name, $email, $password, $role]);
+        return (int)$this->db->lastInsertId();
+    }
+
+    // البحث عن مستخدم بواسطة البريد
+    public function getByEmail(string $email): ?array {
+        $stmt = $this->db->prepare("SELECT * FROM users WHERE email = ?");
+        $stmt->execute([$email]);
+        return $stmt->fetch() ?: null;
+    }
+
+    // البحث عن مستخدم بواسطة المعرف
+    public function getById(int $id): ?array {
+        $stmt = $this->db->prepare("SELECT * FROM users WHERE id = ?");
+        $stmt->execute([$id]);
+        return $stmt->fetch() ?: null;
+    }
+
+    // تعديل بيانات المستخدم (اختياري)
+    public function update(int $id, array $data): bool {
+        $fields = [];
+        $values = [];
+        foreach ($data as $key => $value) {
+            $fields[] = "$key = ?";
+            $values[] = $value;
+        }
+        $values[] = $id;
+        $stmt = $this->db->prepare("UPDATE users SET ".implode(',', $fields)." WHERE id = ?");
+        return $stmt->execute($values);
     }
 }

@@ -1,62 +1,102 @@
 <?php
+declare(strict_types=1);
+
 namespace App\Controllers;
 
-use App\Core\Controller;
 use App\Models\User;
 
-class AuthController extends Controller
+class AuthController
 {
-    // تسجيل حساب جديد
-    public function register($req, $res) {
-        $name = $req->input('name');
-        $email = $req->input('email');
-        $password = $req->input('password');
+    private User $userModel;
 
-        // التحقق من البريد إذا كان موجود
-        if (User::findByEmail($email)) {
-            return $res->json(['error' => 'Email already registered'], 400);
-        }
-
-        // تشفير كلمة المرور
-        $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
-
-        $user = User::create([
-            'name' => $name,
-            'email' => $email,
-            'password' => $hashedPassword,
-            'role' => 'user'
-        ]);
-
-        return $res->json(['message' => 'User registered successfully', 'user' => $user], 201);
+    public function __construct()
+    {
+        $this->userModel = new User();
     }
 
-    // تسجيل الدخول
-    public function login($req, $res) {
-        $email = $req->input('email');
-        $password = $req->input('password');
+    /** 🟢 Register */
+  public function register(array $data): void {
+    $name = trim($data['name'] ?? '');
+    $email = trim($data['email'] ?? '');
+    $password = $data['password'] ?? '';
 
-        $user = User::findByEmail($email);
-        if (!$user || !password_verify($password, $user['password'])) {
-            return $res->json(['error' => 'Invalid credentials'], 401);
-        }
-
-        // توليد توكن (مؤقتًا نستعمل Session)
-        $_SESSION['user_id'] = $user['id'];
-        $_SESSION['role'] = $user['role'];
-
-        return $res->json([
-            'message' => 'Login successful',
-            'user' => [
-                'id' => $user['id'],
-                'name' => $user['name'],
-                'role' => $user['role']
-            ]
-        ]);
+    if (!$name || !$email || !$password) {
+        echo json_encode(['status'=>'error','message'=>'All fields are required']);
+        return;
     }
 
-    // تسجيل الخروج
-    public function logout($req, $res) {
+    $hashed = password_hash($password, PASSWORD_DEFAULT);
+    $id = $this->userModel->create($name, $email, $hashed);
+
+    echo json_encode(['status'=>'success','message'=>'User registered','id'=>$id]);
+}
+
+
+    /** 🟢 Login */
+  /** 🟢 Login */
+public function login(array $data): void
+{
+    if (empty($data['email']) || empty($data['password'])) {
+        $this->error("Email and password are required");
+        return;
+    }
+
+    $user = $this->userModel->getByEmail($data['email']); // تأكد من استخدام الدالة الصحيحة في User model
+    if (!$user || !password_verify($data['password'], $user['password'])) {
+        $this->error("Invalid credentials", 401);
+        return;
+    }
+
+    self::startSessionOnce();
+    $_SESSION['user'] = [
+        'id'    => $user['id'],
+        'email' => $user['email'],
+        'role'  => $user['role']
+    ];
+echo json_encode([
+    "status" => "success",
+    "message" => "Login successful",
+    "user" => [
+        'id' => $user['id'],
+        'email' => $user['email'],
+        'role' => $user['role']
+    ]
+]);
+
+}
+
+
+    /** 🟢 Logout */
+    public function logout(): void
+    {
+        self::startSessionOnce();
         session_destroy();
-        return $res->json(['message' => 'Logged out successfully']);
+        echo json_encode(["status" => "success", "message" => "Logged out"]);
+    }
+
+    /** 🟢 Get Current User */
+    public function me(): void
+    {
+        self::startSessionOnce();
+        if (!isset($_SESSION['user'])) {
+            $this->error("Unauthorized", 401);
+            return;
+        }
+        echo json_encode(["status" => "success", "user" => $_SESSION['user']]);
+    }
+
+    /** Helper: return error response */
+    private function error(string $message, int $code = 400): void
+    {
+        http_response_code($code);
+        echo json_encode(["status" => "error", "message" => $message]);
+    }
+
+    /** Safe session starter */
+    private static function startSessionOnce(): void
+    {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            session_start();
+        }
     }
 }
