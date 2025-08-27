@@ -42,14 +42,14 @@ public function create(array $data): void {
             $speakerName = trim($speakerName);
             if (!$speakerName) continue;
 
-            // 2a️ تحقق إذا المتحدث موجود مسبقاً
+            //  تحقق إذا المتحدث موجود مسبقاً
             $speakerId = $speakerModel->getByName($speakerName);
             if (!$speakerId) {
                 // إنشاء المتحدث جديد
                 $speakerId = $speakerModel->create($speakerName);
             }
 
-            // 2b️ ربط المتحدث بالفعالية
+            //  ربط المتحدث بالفعالية
             $speakerController->attach(['id' => $eventId], ['speaker_id' => $speakerId]);
         }
     }

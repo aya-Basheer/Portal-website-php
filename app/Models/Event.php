@@ -68,7 +68,7 @@ class Event {
         WHERE e.id = :id
     ");
     $stmt->execute(['id' => $id]);
-    $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+    $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);//لتفدي جلب بيانات غير ضرورية
 
     if (!$rows) return null;
 

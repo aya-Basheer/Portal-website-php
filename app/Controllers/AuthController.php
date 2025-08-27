@@ -14,7 +14,7 @@ class AuthController
         $this->userModel = new User();
     }
 
-    /** 🟢 Register */
+    /**  Register */
   public function register(array $data): void {
     $name = trim($data['name'] ?? '');
     $email = trim($data['email'] ?? '');
@@ -32,8 +32,7 @@ class AuthController
 }
 
 
-    /** 🟢 Login */
-  /** 🟢 Login */
+  /**  Login */
 public function login(array $data): void
 {
     if (empty($data['email']) || empty($data['password'])) {
@@ -66,7 +65,7 @@ echo json_encode([
 }
 
 
-    /** 🟢 Logout */
+    /**  Logout */
     public function logout(): void
     {
         self::startSessionOnce();

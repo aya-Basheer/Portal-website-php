@@ -34,7 +34,7 @@ class EventSpeakerController {
     }
 
     public function detach(array $params): void {
-        $event_id = (int)$params['id'];
+        $event_id = (int)$params['id'];// save from sql injection
         $speaker_id = (int)$params['speaker_id'];
 
         $stmt = $this->db->prepare("DELETE FROM event_speakers WHERE event_id=? AND speaker_id=?");
